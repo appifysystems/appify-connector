@@ -6,7 +6,7 @@ import httpx
 from ..config import Settings
 from ..exceptions import AppifyAuthError, AppifyUpstreamError, ObjectNotFound
 from ..session_store import UpstreamSession
-from .schema import RawField, RawObject, RawSor
+from .schema import RawField, RawObject, RawPicklistOption, RawSor
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +86,14 @@ class AppifyClient:
         data = await self._get(session, f"/getFieldsByObjName/{match.flex_name}")
         fields = [RawField.model_validate(item) for item in (data or [])]
         return match, fields
+
+    async def fetch_field_picklist_options(
+        self, session: UpstreamSession, field_id: str
+    ) -> list[RawPicklistOption]:
+        """List-of-values for a picklist field (by its field id, e.g.
+        'flexjcpay-class-jcpay-campus'). Empty for non-picklist fields."""
+        data = await self._get(session, f"/fetchFieldPicklistOptions/{field_id}")
+        return [RawPicklistOption.model_validate(item) for item in (data or [])]
 
     async def get_me(
         self, session: UpstreamSession

@@ -30,6 +30,30 @@ class RawField(BaseModel):
     is_enable_rich_text: NullableBool = Field(default=False, alias="isEnableRichText")
     relationship_name: str | None = Field(default=None, alias="relationshipName")
     related_object: dict | None = Field(default=None, alias="relatedObject")
+    controlling_field: dict | None = Field(default=None, alias="controllingField")
+
+
+class RawPicklistOption(BaseModel):
+    """One option from /fetchFieldPicklistOptions/{fieldId}. Upstream returns the
+    stored value (picklistValue) and a display label (picklistLabel, sometimes only
+    under the misspelled 'picklistsLabel'), plus an ordering position."""
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+
+    id: str | None = None
+    value: str | None = Field(default=None, alias="picklistValue")
+    # picklistLabel is a translatable object ({"string": "..."}); picklistsLabel is
+    # the plain string. `display_label` coalesces to the best human-readable label.
+    label_obj: dict | None = Field(default=None, alias="picklistLabel")
+    label_alt: str | None = Field(default=None, alias="picklistsLabel")
+    position: int | None = None
+
+    @property
+    def display_label(self) -> str | None:
+        if self.label_alt:
+            return self.label_alt
+        if isinstance(self.label_obj, dict):
+            return self.label_obj.get("string")
+        return None
 
 
 class RawSor(BaseModel):
