@@ -25,6 +25,7 @@ def get_appify_client(request: Request):
 
 
 async def get_current_session(
+    request: Request,
     creds: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     settings: Settings = Depends(get_settings),
     store: SessionStore = Depends(get_session_store),
@@ -35,4 +36,5 @@ async def get_current_session(
     session = await store.get(sid)
     if session is None:
         raise SessionExpired("Session expired or revoked")
+    request.state.caller = f"{session.business_name}/{session.user_email}"
     return AuthContext(sid=sid, session=session)

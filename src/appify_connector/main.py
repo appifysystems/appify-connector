@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .access_log import AccessLogMiddleware
 from .appify.client import AppifyClient
 from .config import get_settings
 from .exceptions import AppifyConnectorError
@@ -67,6 +68,8 @@ def create_app() -> FastAPI:
             allow_methods=["GET", "POST"],
             allow_headers=["Authorization", "Content-Type"],
         )
+
+    app.add_middleware(AccessLogMiddleware)
 
     @app.exception_handler(AppifyConnectorError)
     async def _handle_app_error(request: Request, exc: AppifyConnectorError) -> JSONResponse:
