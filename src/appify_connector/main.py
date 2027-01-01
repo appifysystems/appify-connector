@@ -1,5 +1,6 @@
 import logging
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +16,13 @@ from .session_store import SessionStore
 logger = logging.getLogger("appify_connector")
 
 
+def _redact_url(url: str) -> str:
+    """scheme://host:port/db only: a managed Redis/Valkey URL carries its password."""
+    p = urlsplit(url)
+    host = f"{p.hostname}:{p.port}" if p.port else (p.hostname or "")
+    return f"{p.scheme}://{host}{p.path}"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
@@ -22,7 +30,7 @@ async def lifespan(app: FastAPI):
     client = AppifyClient(settings)
     app.state.session_store = store
     app.state.appify_client = client
-    logger.info("appify-connector starting; redis=%s env=%s", settings.redis_url, settings.environment)
+    logger.info("appify-connector starting; redis=%s env=%s", _redact_url(settings.redis_url), settings.environment)
     try:
         yield
     finally:
